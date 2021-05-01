@@ -32,6 +32,11 @@ elseif(WIN32)
 	target_sources(wolf3dengpatch PRIVATE win32.rc)
 endif()
 
+if(APPLE)
+	configure_file(Info.plist.in ${CMAKE_CURRENT_BINARY_DIR}/Info.plist)
+	target_link_options(wolf3dengpatch PRIVATE LINKER:-sectcreate,__TEXT,__info_plist,${CMAKE_CURRENT_BINARY_DIR}/Info.plist)
+endif(APPLE)
+
 set(PATCH_FILES
 	aogreg/bs_aog10bsreg
 	aogreg/bs_aog20bsreg
