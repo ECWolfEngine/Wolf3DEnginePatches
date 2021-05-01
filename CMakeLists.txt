@@ -1,8 +1,6 @@
-cmake_minimum_required(VERSION 3.5...3.20)
+cmake_minimum_required(VERSION 3.7...3.20)
 project(wolf3dengpatch
 	VERSION 1.2
-	DESCRIPTION "Utility to patch games based on the Wolfenstein 3D engine."
-	HOMEPAGE_URL "https://maniacsvault.net/ecwolf/"
 	LANGUAGES C CXX
 )
 
