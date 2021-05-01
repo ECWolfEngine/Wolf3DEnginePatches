@@ -33,8 +33,13 @@ __FBSDID("$FreeBSD: src/usr.bin/bsdiff/bspatch/bspatch.c,v 1.1 2005/08/06 01:59:
 #include <stdio.h>
 #include <string.h>
 #include <errno.h>
-#include <unistd.h>
 #include <fcntl.h>
+
+#ifndef _MSC_VER
+#include <unistd.h>
+#else
+#include <basetsd.h>
+#endif
 
 #if defined(_WIN32) || defined(__APPLE__)
 typedef unsigned char u_char;
@@ -48,6 +53,12 @@ FILE *fmemopen_wrapper(void *data, size_t size, const char* mode);
 #define fseeko fseek
 extern void errx(int, const char*, ...);
 extern void err(int, const char*, ...);
+
+#ifdef _MSC_VER
+typedef SSIZE_T ssize_t;
+typedef SSIZE_T off_t;
+#endif
+
 #else
 #define O_BINARY 0
 #define O_NOINHERIT 0

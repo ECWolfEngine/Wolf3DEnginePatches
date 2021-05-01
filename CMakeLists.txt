@@ -1,7 +1,38 @@
-cmake_minimum_required(VERSION 2.8.7)
+cmake_minimum_required(VERSION 3.5...3.20)
+project(wolf3dengpatch
+	VERSION 1.2
+	DESCRIPTION "Utility to patch games based on the Wolfenstein 3D engine."
+	HOMEPAGE_URL "https://maniacsvault.net/ecwolf/"
+	LANGUAGES C CXX
+)
+
+if(NOT CMAKE_MSVC_RUNTIME_LIBRARY)
+	set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
+# Support cross compiling
+set(IMPORT_EXECUTABLES "IMPORTFILE-NOTFOUND" CACHE FILEPATH "Export file from native build (enables cross-compiling).")
+if(IMPORT_EXECUTABLES)
+	set(CMAKE_CROSSCOMPILING ON)
+	include(${IMPORT_EXECUTABLES})
+endif()
 
 # Build embedded patch data
-add_executable(embedfile embed.cpp)
+if(NOT CMAKE_CROSSCOMPILING)
+	add_executable(embedfile embed.cpp)
+	export(TARGETS embedfile FILE "${CMAKE_BINARY_DIR}/ImportExecutables.cmake")
+endif()
+
+add_executable(wolf3dengpatch
+	bspatch.c
+	main.cpp
+)
+
+if(MSVC)
+	target_sources(wolf3dengpatch PRIVATE win32.manifest)
+elseif(WIN32)
+	target_sources(wolf3dengpatch PRIVATE win32.rc)
+endif()
 
 set(PATCH_FILES
 	aogreg/bs_aog10bsreg
@@ -107,7 +138,6 @@ set(PATCH_FILES
 	wolf3dsw/wolf3d14sw
 )
 
-set(PATCH_SOURCES "")
 set(PATCH_HEADER "extern \"C\" {\n")
 foreach(patch ${PATCH_FILES})
 	get_filename_component(FNAME ${patch} NAME)
@@ -117,29 +147,20 @@ foreach(patch ${PATCH_FILES})
 		DEPENDS embedfile
 	)
 
-	set(PATCH_SOURCES ${PATCH_SOURCES} "${FNAME}.c")
-	set(PATCH_HEADER "${PATCH_HEADER}extern const unsigned int ${FNAME}_size;\nextern const unsigned char ${FNAME}[];\n")
+	target_sources(wolf3dengpatch PRIVATE "${FNAME}.c")
+	string(APPEND PATCH_HEADER "extern const unsigned int ${FNAME}_size;\nextern const unsigned char ${FNAME}[];\n")
 endforeach()
-set(PATCH_HEADER "${PATCH_HEADER}}\n")
+string(APPEND PATCH_HEADER "}\n")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/patchdata.h" "${PATCH_HEADER}")
 
 option(WITH_LEARN "Compiles with patch dumping capabilities." OFF)
+if(WITH_LEARN)
+	target_compile_definitions(wolf3dengpatch PRIVATE LEARN)
+	target_sources(wolf3dengpatch PRIVATE bsdiff.c)
+endif(WITH_LEARN)
 
 find_package(BZip2 REQUIRED)
 find_package(ZLIB REQUIRED)
 
-include_directories(${BZIP2_INCLUDE_DIR} ${ZLIB_INCLUDE_DIR} ${CMAKE_CURRENT_BINARY_DIR})
-
-if(WITH_LEARN)
-	add_definitions(-DLEARN)
-	set(ADDITIONAL_FILES bsdiff.c)
-endif(WITH_LEARN)
-
-add_executable(patchutil
-	${PATCH_SOURCES}
-	${ADDITIONAL_FILES}
-	bspatch.c
-	main.cpp
-)
-
-target_link_libraries(patchutil ${BZIP2_LIBRARIES} ${ZLIB_LIBRARIES})
+target_include_directories(wolf3dengpatch PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(wolf3dengpatch BZip2::BZip2 ZLIB::ZLIB)

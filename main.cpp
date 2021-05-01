@@ -12,8 +12,9 @@
 #include <cstdio>
 #include <zlib.h>
 #include <sys/stat.h>
-//#include <sys/mman.h>
+#ifndef _MSC_VER
 #include <dirent.h>
+#endif
 
 #define countof(x) (sizeof(x)/sizeof(x[0]))
 #define START(x) static const unsigned char x[] = {
